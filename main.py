@@ -125,12 +125,13 @@ class FallTemplateBot2026(ForecastBot):
         1  # Set this to whatever works for your search-provider/ai-model rate limits
     )
     _concurrency_limiter = asyncio.Semaphore(_max_concurrent_questions)
-    _structure_output_validation_samples = 2
+    _structure_output_validation_samples = 1
 
     ##################################### RESEARCH #####################################
 
     async def run_research(self, question: MetaculusQuestion) -> str:
         async with self._concurrency_limiter:
+            await asyncio.sleep(20)
             research = ""
             researcher = self.get_llm("researcher")
 
@@ -703,7 +704,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     run_mode: Literal["tournament", "metaculus_cup", "test_questions"] = args.mode
 
-    check_environment(strict=True)
+    check_environment(strict=False)
     publish_to_metaculus = True
     print_startup_banner(run_mode, will_publish=publish_to_metaculus)
 
@@ -712,23 +713,33 @@ if __name__ == "__main__":
     # uncomment and edit to pin specific models.
     template_bot = FallTemplateBot2026(
         research_reports_per_question=1,
-        predictions_per_research_report=5,
+        predictions_per_research_report=1,
         use_research_summary_to_forecast=False,
         publish_reports_to_metaculus=publish_to_metaculus,
         folder_to_save_reports_to=None,
         skip_previously_forecasted_questions=True,
         extra_metadata_in_explanation=True,
-        # llms={
-        #     "default": GeneralLlm(
-        #         model="openrouter/openai/gpt-4o",
-        #         temperature=0.3,
-        #         timeout=40,
-        #         allowed_tries=2,
-        #     ),
-        #     "summarizer": "openai/gpt-4o-mini",
-        #     "researcher": "asknews/news-summaries",
-        #     "parser": "openai/gpt-4o-mini",
-        # },
+        llms={
+            "default": GeneralLlm(
+                model="gemini/gemini-3.5-flash-lite",
+                temperature=0.3,
+                timeout=120,
+                allowed_tries=3,
+            ),
+            "summarizer": GeneralLlm(
+                model="gemini/gemini-3.5-flash-lite",
+                temperature=0.1,
+                timeout=90,
+                allowed_tries=3,
+            ),
+            "parser": GeneralLlm(
+                model="gemini/gemini-3.5-flash-lite",
+                temperature=0.0,
+                timeout=90,
+                allowed_tries=3,
+            ),
+            "researcher": "keenable",
+        },
     )
 
     # Per-mode tournament URL shown in the summary banner footer. These
